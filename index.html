@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guide Jeedom ↔ Home Assistant MQTT</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .tab-btn {
+            padding: 12px 25px;
+            border: none;
+            background: white;
+            cursor: pointer;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 16px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .tab-btn.active {
+            background: #667eea;
+            color: white;
+            transform: scale(1.05);
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+        
+        .step {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+            align-items: flex-start;
+        }
+        
+        .step-number {
+            background: #667eea;
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        
+        .step-content h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+        
+        .step-content p {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+        
+        .action-box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 0.95em;
+        }
+        
+        .action-box strong {
+            color: #667eea;
+        }
+        
+        .box-title {
+            background: #667eea;
+            color: white;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin: 15px 0 10px 0;
+            font-weight: bold;
+        }
+        
+        .menu-path {
+            background: #f5f5f5;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-family: monospace;
+            color: #333;
+            margin: 10px 0;
+            border-left: 3px solid #667eea;
+        }
+        
+        .form-field {
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 6px;
+            margin: 8px 0;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .form-field strong {
+            color: #667eea;
+            display: block;
+            margin-bottom: 4px;
+        }
+        
+        .flow-diagram {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            padding: 30px;
+            border-radius: 8px;
+            text-align: center;
+            margin: 20px 0;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .flow-item {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            margin: 0 10px;
+            font-size: 1.1em;
+        }
+        
+        .arrow {
+            display: inline-block;
+            color: white;
+            font-size: 28px;
+            margin: 0 5px;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+        
+        .warning strong {
+            color: #856404;
+        }
+        
+        .success {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+        
+        .success strong {
+            color: #155724;
+        }
+        
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .col-box {
+            background: #f0f4ff;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .col-box h4 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+        
+        @media (max-width: 768px) {
+            .two-col {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔗 Communication Jeedom ↔ Home Assistant via MQTT</h1>
+        
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab(0)">Architecture</button>
+            <button class="tab-btn" onclick="showTab(1)">Configuration Jeedom</button>
+            <button class="tab-btn" onclick="showTab(2)">Configuration Home Assistant</button>
+            <button class="tab-btn" onclick="showTab(3)">Exemple Pratique</button>
+        </div>
+        
+        <!-- TAB 1: Architecture -->
+        <div class="tab-content active">
+            <div class="section">
+                <h2 style="color: #667eea; margin-bottom: 20px;">🏗️ Comment ça fonctionne</h2>
+                
+                <div class="flow-diagram">
+                    <div class="flow-item">🏠 Jeedom<br>(Maison 1)</div>
+                    <div class="arrow">↔</div>
+                    <div class="flow-item">🔄 Agent MQTT<br>(Broker)</div>
+                    <div class="arrow">↔</div>
+                    <div class="flow-item">🏠 Home Assistant<br>(Maison 2)</div>
+                </div>
+                
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h3>Jeedom publie ses données</h3>
+                        <p>Jeedom envoie l'état de ses appareils (capteurs, lumières, etc.) sur des canaux MQTT</p>
+                        <div class="action-box">
+                            <strong>Exemple :</strong> Jeedom publie "25°C" sur le canal<br><code style="background: white; padding: 4px; border-radius: 3px;">jeedom/salon/temperature</code>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h3>Home Assistant s'abonne et reçoit</h3>
+                        <p>Home Assistant écoute ces mêmes canaux et crée des capteurs virtuels</p>
+                        <div class="action-box">
+                            <strong>Résultat :</strong> Un capteur "Température Salon" affiche 25°C dans Home Assistant
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h3>Home Assistant peut aussi commander</h3>
+                        <p>Home Assistant peut publier des commandes que Jeedom reçoit et exécute</p>
+                        <div class="action-box">
+                            <strong>Exemple :</strong> Home Assistant envoie "ON" sur<br><code style="background: white; padding: 4px; border-radius: 3px;">jeedom/cmd/set/15</code><br>Jeedom reçoit et allume une lampe
+                        </div>
+                    </div>
+                </div>
+                
+                <hr style="margin: 30px 0; border: none; border-top: 2px solid #eee;">
+                
+                <h3 style="color: #667eea; margin: 20px 0;">⚙️ Le serveur MQTT (Agent/Broker)</h3>
+                
+                <p style="margin: 15px 0; color: #666;">Vous avez 2 options :</p>
+                
+                <div class="two-col">
+                    <div class="col-box">
+                        <h4>✅ Recommandé : Broker Local</h4>
+                        <p>Installer le broker MQTT (Mosquitto) sur Home Assistant. Jeedom se connecte à cet agent.</p>
+                        <p style="margin-top: 10px; color: #667eea;"><strong>Avantage :</strong> Rapide, sécurisé, local</p>
+                    </div>
+                    <div class="col-box">
+                        <h4>⚠️ Alternative : Broker Distant</h4>
+                        <p>Installer Mosquitto sur un Raspberry Pi ou ordinateur séparé que les deux systèmes utilisent.</p>
+                        <p style="margin-top: 10px; color: #667eea;"><strong>Avantage :</strong> Plus de flexibilité</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- TAB 2: Configuration Jeedom -->
+        <div class="tab-content">
+            <div class="section">
+                <h2 style="color: #667eea; margin-bottom: 20px;">🔧 Configuration Jeedom</h2>
+                
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h3>Installer le plugin MQTT Manager</h3>
+                        <p>Dans Jeedom, allez à :</p>
+                        <div class="menu-path">Plugins → Plugins gérés → Cherchez "MQTT Manager"</div>
+                        <p style="margin-top: 10px;">Installez et activez le plugin</p>
+                    </div>
+                </div>
+                
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h3>Configurer la connexion au broker MQTT</h3>
+                        <p>Allez dans le plugin MQTT Manager et configurez :</p>
+                        <div class="action-box">
+                            <strong>Mode de connexion :</strong> Choisissez "Broker distant"
+                        </div>
+                        <div style="margin-top: 15px;">
+                            <div class="form-field">
+                                <strong>URL du Broker :</strong>
+                                <span style="background: white; padding: 8px; display: block; border-radius: 4px; font-family: monospace;">mqtt://192.168.1.XXX:1883</span>
+                                <p style="margin-top: 5px; color: #666; font-size: 0.9em;">(Remplacez XXX par l'IP de Home Assistant)</p>
+                            </div>
+                            <div class="form-field">
+                                <strong>Identifiant :</strong>
+                                <span style="background: white; padding: 8px; display: block; border-radius: 4px;">jeedom</span>
+                            </div>
+                            <div class="form-field">
+                                <strong>Mot de passe :</strong>
+                                <span style="background: white; padding: 8px; display: block; border-radius: 4px; color: #ccc;">••••••••</span>
+                                <p style="margin-top: 5px; color: #666; font-size: 0.9em;">(Même mot de passe que configuré dans Home Assistant)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h3>Activer la publication automatique</h3>
+                        <p>Dans la configuration du plugin MQTT Manager :</p>
+                        <div class="action-box">
+                            <strong>☑️ Cochez :</strong> "Transmettre tous les évènements"
+                        </div>
+                        <p style="margin-top: 10px;">Cela fait en sorte que Jeedom envoie automatiquement l'état de tous ses appareils via MQTT</p>
+                    </div>
+                </div>
+                
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <h3>Sauvegarder et redémarrer</h3>
+                        <p>Sauvegardez la configuration et redémarrez Jeedom</p>
+                        <div class="action-box">
+                            <strong>✓ Sauvegarde</strong> puis <strong>Redémarrer</strong>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="success">
+                    <strong>✅ Jeedom est maintenant connecté au broker MQTT !</strong>
+                </div>
+            </div>
+        </div>
+        
+        <!-- TAB 3: Configuration Home Assistant -->
+        <div class="tab-content">
+            <div class="section">
+                <h2 style="color: #667eea; margin-bottom: 20px;">🔧 Configuration Home Assistant</h2>
+                
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h3>Installer le broker Mosquitto sur Home Assistant</h3>
+                        <p>Allez dans :</p>
+                        <div class="menu-path">Paramètres → Appareils et services → onglet Intégrations</div>
+                        <p style="margin-top: 10px;">Cliquez sur <strong>➕ Ajouter une intégration</strong></p>
+                        <p style="margin-top: 10px;">Cherchez et installez <strong>MQTT</strong></p>
+                    </div>
+                </div>
+                
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h3>Choisir d'installer l'agent local</h3>
+                        <p>À l'écran suivant, sélectionnez :</p>
+                        <div class="action-box">
+                            <strong>☑️ Utiliser le module complémentaire officiel Mosquitto Mqtt Broker</strong>
+                        </div>
+                        <p style="margin-top: 10px;">Home Assistant installe le broker automatiquement</p>
+                    </div>
+                </div>
+                
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h3>Créer un utilisateur pour Jeedom</h3>
+                        <p>Allez dans :</p>
+                        <div class="menu-path">Paramètres → Utilisateurs</div>
+                        <p style="margin-top: 10px;">Créez un utilisateur "jeedom" avec un mot de passe</p>
+                        <p style="margin-top: 10px;">Notez cet identifiant et mot de passe (vous en aurez besoin dans Jeedom)</p>
+                    </div>
+                </div>
+                
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <h3>Créer des capteurs pour recevoir les données de Jeedom</h3>
+                        <p>Allez dans :</p>
+                        <div class="menu-path">Paramètres → Appareils et services → cliquez sur MQTT</div>
+                        <p style="margin-top: 10px;">Créez des capteurs virtuel qui écoutent les canaux MQTT de Jeedom</p>
+                    </div>
+                </div>
+                
+                <div class="success">
+                    <strong>✅ Home Assistant est maintenant prêt à recevoir les données de Jeedom !</strong>
+                </div>
+            </div>
+        </div>
+        
+        <!-- TAB 4: Exemple -->
+        <div class="tab-content">
+            <div class="section">
+                <h2 style="color: #667eea; margin-bottom: 20px;">📊 Exemple Complet : Température Jeedom → Home Assistant</h2>
+                
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h3>Dans Jeedom : Créer un capteur de température</h3>
+                        <p>Vous avez un capteur de température branché sur Jeedom (ex: Z-Wave, Zigbee, etc.)</p>
+                        <div class="action-box">
+                            <strong>Exemple :</strong> Capteur salon affiche 22°C
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h3>Vérifier que MQTT est actif</h3>
+                        <p>Jeedom publie automatiquement ses données sur MQTT si "Transmettre tous les évènements" est coché</p>
+                        <div class="action-box">
+                            <strong>Canal MQTT créé automatiquement :</strong><br>
+                            <code style="background: white; padding: 4px; border-radius: 3px;">jeedom/salon/temperature</code><br>
+                            <strong>Valeur publiée :</strong> 22
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h3>Dans Home Assistant : Créer un capteur qui écoute</h3>
+                        <p>Allez dans :</p>
+                        <div class="menu-path">Paramètres → Appareils et services → MQTT</div>
+                        <p style="margin-top: 10px;">Créez un nouveau capteur avec :</p>
+                        <div style="margin-top: 15px;">
+                            <div class="form-field">
+                                <strong>Nom :</strong>
+                                <span style="background: white; padding: 8px; display: block; border-radius: 4px;">Température Salon Jeedom</span>
+                            </div>
+                            <div class="form-field">
+                                <strong>Topic :</strong>
+                                <span style="background: white; padding: 8px; display: block; border-radius: 4px; font-family: monospace;">jeedom/salon/temperature</span>
+                            </div>
+                            <div class="form-field">
+                                <strong>Unité :</strong>
+                                <span style="background: white; padding: 8px; display: block; border-radius: 4px;">°C</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <h3>Résultat</h3>
+                        <div class="success" style="border-color: #28a745; background: #d4edda;">
+                            <strong>✅ Succès !</strong>
+                            <p style="margin-top: 10px;">Home Assistant affiche maintenant la température du capteur Jeedom</p>
+                            <p style="margin-top: 10px; color: #155724;"><strong>📊 Capteur visible dans Home Assistant :</strong> "Température Salon Jeedom" = 22°C</p>
+                            <p style="margin-top: 10px; color: #155724;">Quand la température change dans Jeedom, Home Assistant se met à jour automatiquement !</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <hr style="margin: 30px 0; border: none; border-top: 2px solid #eee;">
+                
+                <h3 style="color: #667eea; margin: 20px 0;">🎯 Utiliser ces données</h3>
+                
+                <p style="margin: 15px 0; color: #666;">Une fois le capteur créé dans Home Assistant, vous pouvez :</p>
+                
+                <div class="action-box">
+                    <strong>✅ Créer des automatisations :</strong>
+                    <p style="margin-top: 10px;">Si température < 18°C → Allumer le chauffage</p>
+                </div>
+                
+                <div class="action-box" style="margin-top: 10px;">
+                    <strong>✅ Afficher dans le tableau de bord :</strong>
+                    <p style="margin-top: 10px;">Ajouter le capteur à votre interface Home Assistant</p>
+                </div>
+                
+                <div class="action-box" style="margin-top: 10px;">
+                    <strong>✅ Envoyer des alertes :</strong>
+                    <p style="margin-top: 10px;">Notification si température anormale</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function showTab(index) {
+            const contents = document.querySelectorAll('.tab-content');
+            const buttons = document.querySelectorAll('.tab-btn');
+            
+            contents.forEach((content, i) => {
+                content.classList.remove('active');
+                buttons[i].classList.remove('active');
+            });
+            
+            contents[index].classList.add('active');
+            buttons[index].classList.add('active');
+        }
+    </script>
+</body>
+</html>
